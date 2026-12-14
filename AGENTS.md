@@ -3,16 +3,18 @@
 ## Scope
 
 Kudlit — Flutter app for Baybayin scanning (YOLO/TFLite), translation (Gemma),
-and lessons. On `main` (synced with `origin/main`; working tree clean apart
-from this uncommitted AGENTS.md refresh). `dev` is one commit behind `main`.
+and lessons. On `main` (synced with `origin/main`).
 Full coding standard, architecture, and commit rules: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). `CLAUDE.md` is a compatibility pointer only.
 
 ## Environment / Stack
 
-- Flutter app, Dart SDK `^3.11.5` (pubspec), package manager: pub (`pubspec.lock`).
+- Flutter app pinned to Flutter `3.41.9` in CI (`.github/workflows/{lint,deploy-pages}.yml`, `build.sh`), Dart SDK `^3.11.5` (`pubspec.yaml`), package manager: pub (`pubspec.lock`).
 - Riverpod 3 (`riverpod_annotation` codegen), go_router, fpdart, freezed,
   supabase_flutter, flutter_gemma, ultralytics_yolo, flutter_dotenv.
-- Supabase backend lives in `supabase/` (config.toml, functions, migrations).
+- Supabase backend lives in `supabase/` (config.toml, functions, migrations),
+  including `supabase/functions/gemini-proxy/` (JWT-authenticated, 10 req/60s
+  rate limit, optional server-side PanDev text/JSON fallback skipping `inlineData`
+  image payloads).
 
 ## Key commands
 
@@ -32,8 +34,9 @@ Full coding standard, architecture, and commit rules: [docs/DEVELOPMENT.md](docs
 - Copy `.env.example` → `.env` (gitignored). Keys by name: `SUPABASE_URL`,
   `SUPABASE_ANON_KEY`, `HUGGINGFACE_TOKEN`. Loaded via `flutter_dotenv` in
   `lib/main.dart` and `lib/core/config/supabase_config.dart`.
-- `GEMINI_API_KEY` is deliberately NOT a client `.env` key — it lives only as a
-  Supabase Edge Function secret for `supabase/functions/gemini-proxy/`.
+- `GEMINI_API_KEY` (and optional `PANDEV_API_KEY` / `PANDEV_API_BASE`) are
+  deliberately NOT client `.env` keys — they live only as Supabase Edge Function
+  secrets for `supabase/functions/gemini-proxy/`.
 - Caution: pubspec bundles `.env` as a Flutter asset — it ships inside builds.
   Never put server-only keys in it; the cloud Gemma path keeps `GEMINI_API_KEY`
   server-side (`lib/features/translator/data/datasources/cloud_gemma_datasource.dart`).
@@ -69,6 +72,9 @@ Feature structure: `domain/` (pure Dart) → `data/` → `presentation/` (widget
 ## Current status
 
 - v1.0.0 Android APK published on GitHub Releases (`ACSADians/kudlit-app`).
-- Repo rule: branch off `dev` (never `main`); conventional-commit prefixes.
+- PR #48 (`1c6ecdb`, 2026-12-07) added `gemini-proxy` text-only PanDev fallback
+  and pinned Flutter `3.41.9` in CI (`flutter analyze` + `199/199` Flutter tests
+  + `8/8` Node fallback tests verified).
+- Repo rule: conventional-commit prefixes; verify `flutter analyze` and `flutter test` before pushing.
 
-Last verified: 2026-08-04 (assistant-independent guidance refresh).
+Last verified: 2026-12-07.
