@@ -18,6 +18,12 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import {
+  buildGeminiFallbackResponse,
+  callPanDevFallback,
+  hasInlineData,
+  isTransientUpstreamStatus,
+} from './fallback.ts';
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 
@@ -107,13 +113,7 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // 3. Verify upstream key.
-  const geminiKey = Deno.env.get('GEMINI_API_KEY') ?? '';
-  if (!geminiKey) {
-    return jsonResponse({ error: 'upstream_key_missing' }, 500);
-  }
-
-  // 4. Parse request body. Expected shape:
+  // 3. Parse request body. Expected shape:
   //    {
   //      "model"?: string,           // defaults to gemma-4-26b-a4b-it
   //      "stream"?: boolean,         // SSE pass-through when true
@@ -136,18 +136,69 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'missing_payload' }, 400);
   }
 
+  // 4. Read upstream keys (Gemini primary, PanDev text/JSON fallback).
+  const geminiKey = (Deno.env.get('GEMINI_API_KEY') ?? '').trim();
+  const pandevKey = (Deno.env.get('PANDEV_API_KEY') ?? '').trim();
+  const pandevBase = (Deno.env.get('PANDEV_API_BASE') ?? '').trim() || undefined;
+  const canUsePanDevFallback = Boolean(pandevKey) && !hasInlineData(payload);
+
+  if (!geminiKey) {
+    if (canUsePanDevFallback) {
+      const fallbackText = await callPanDevFallback(payload, {
+        apiKey: pandevKey,
+        apiBase: pandevBase,
+      });
+      if (fallbackText !== null) {
+        return buildGeminiFallbackResponse(fallbackText, stream, CORS_HEADERS);
+      }
+      return jsonResponse({ error: 'upstream_unavailable' }, 502);
+    }
+    return jsonResponse({ error: 'upstream_key_missing' }, 500);
+  }
+
   const endpoint = stream ? 'streamGenerateContent' : 'generateContent';
   const upstreamUrl =
     `${GEMINI_BASE}/${encodeURIComponent(model)}:${endpoint}` +
     `?key=${encodeURIComponent(geminiKey)}` +
     (stream ? '&alt=sse' : '');
 
-  // 5. Forward to Gemini.
-  const upstreamRes = await fetch(upstreamUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  // 5. Forward to Gemini (primary). On transient failure, fall back to PanDev
+  //    for text/JSON requests only (never for `inlineData` image analysis).
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(upstreamUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch (_) {
+    if (canUsePanDevFallback) {
+      const fallbackText = await callPanDevFallback(payload, {
+        apiKey: pandevKey,
+        apiBase: pandevBase,
+      });
+      if (fallbackText !== null) {
+        return buildGeminiFallbackResponse(fallbackText, stream, CORS_HEADERS);
+      }
+    }
+    return jsonResponse({ error: 'upstream_unavailable' }, 502);
+  }
+
+  if (
+    !upstreamRes.ok &&
+    isTransientUpstreamStatus(upstreamRes.status) &&
+    canUsePanDevFallback
+  ) {
+    const fallbackText = await callPanDevFallback(payload, {
+      apiKey: pandevKey,
+      apiBase: pandevBase,
+    });
+    if (fallbackText !== null) {
+      // Release the unused Gemini error body before returning the fallback.
+      await upstreamRes.body?.cancel().catch(() => undefined);
+      return buildGeminiFallbackResponse(fallbackText, stream, CORS_HEADERS);
+    }
+  }
 
   // 6. Stream the response back to the caller unchanged.
   if (stream) {

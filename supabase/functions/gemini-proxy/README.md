@@ -13,6 +13,13 @@ bundle.
 # 1. Set the upstream Gemini key (one-time; rotate as needed).
 supabase secrets set GEMINI_API_KEY=<your-google-ai-studio-key>
 
+# 1b. Optional: set PanDev text/JSON fallback secrets (server-side only;
+#     used only when GEMINI_API_KEY is missing or fails transiently, and
+#     strictly skipped for image / `inlineData` analysis requests).
+supabase secrets set PANDEV_API_KEY=<your-pandev-api-key>
+# Optional base override (defaults to https://llmrouter.boyemma.com/v1):
+supabase secrets set PANDEV_API_BASE=https://llmrouter.boyemma.com/v1
+
 # 2. Deploy the function.
 supabase functions deploy gemini-proxy
 ```
@@ -65,5 +72,6 @@ Supabase table or Upstash/Redis counter keyed by `user_id` with a 60s TTL
 | 400    | `invalid_json` / `missing_payload` | Bad client request body                |
 | 429    | `rate_limited`              | Per-user 10/min ceiling reached               |
 | 500    | `server_misconfigured`      | `SUPABASE_URL` / service-role key missing     |
-| 500    | `upstream_key_missing`      | `GEMINI_API_KEY` secret not set               |
+| 500    | `upstream_key_missing`      | `GEMINI_API_KEY` secret not set (and PanDev fallback unavailable or skipped for `inlineData`) |
+| 502    | `upstream_unavailable`      | Upstream Gemini network failure and fallback unavailable |
 | 5xx    | (Gemini body passed through) | Upstream Google AI error                     |

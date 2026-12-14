@@ -83,7 +83,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.14
   riverpod_generator: ^4.0.3
-  freezed: ^3.2.5
+  freezed: '>=3.2.5 <5.0.0'
   json_serializable: ^6.9.4
   mocktail: ^1.0.4
 
