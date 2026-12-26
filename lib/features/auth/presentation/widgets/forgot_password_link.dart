@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kudlit_ph/app/constants.dart';
 
 class ForgotPasswordLink extends StatelessWidget {
   const ForgotPasswordLink({required this.onTap, super.key});
@@ -17,7 +18,7 @@ class ForgotPasswordLink extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.padded,
         ),
         child: Text(
-          'Forgot password?',
+          AppConstants.forgotPasswordAction,
           style: TextStyle(
             fontSize: 11.5,
             color: Theme.of(context).colorScheme.primary,

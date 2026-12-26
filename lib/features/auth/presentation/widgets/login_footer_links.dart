@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kudlit_ph/app/constants.dart';
 
 import 'auth_text_link.dart';
 
@@ -17,8 +18,14 @@ class LoginFooterLinks extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        Text('New here?', style: TextStyle(fontSize: 12.5, color: muted)),
-        AuthTextLink(label: 'Create an account', onTap: onCreateAccount),
+        Text(
+          AppConstants.newUserPrompt,
+          style: TextStyle(fontSize: 12.5, color: muted),
+        ),
+        AuthTextLink(
+          label: AppConstants.createAccountPrompt,
+          onTap: onCreateAccount,
+        ),
       ],
     );
   }
