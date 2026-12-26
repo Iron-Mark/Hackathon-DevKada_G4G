@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:kudlit_ph/app/constants.dart';
 import 'package:kudlit_ph/core/error/exceptions.dart';
 import 'package:kudlit_ph/features/auth/data/models/auth_user_model.dart';
 import 'package:kudlit_ph/features/auth/domain/entities/sign_up_status.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract interface class SupabaseAuthDatasource {
   Stream<AuthUserModel?> get authStateChanges;
@@ -83,8 +84,8 @@ class SupabaseAuthDatasourceImpl implements SupabaseAuthDatasource {
   Future<void> signInWithGoogle() async {
     try {
       final String redirectTo = kIsWeb
-          ? '${Uri.base.origin}/auth/reset'
-          : 'kudlit://auth/reset';
+          ? '${Uri.base.origin}${AppConstants.routeAuthReset}'
+          : AppConstants.authResetDeepLink;
       await _client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectTo,
@@ -176,8 +177,8 @@ class SupabaseAuthDatasourceImpl implements SupabaseAuthDatasource {
       // On web, route the user back to the in-app `/auth/reset` handler.
       // On native, use the deep link so the OS re-opens Kudlit directly.
       final String redirectTo = kIsWeb
-          ? '${Uri.base.origin}/auth/reset'
-          : 'kudlit://auth/reset';
+          ? '${Uri.base.origin}${AppConstants.routeAuthReset}'
+          : AppConstants.authResetDeepLink;
       await _client.auth.resetPasswordForEmail(email, redirectTo: redirectTo);
     } on AuthException catch (e) {
       throw ServerException(message: e.message);

@@ -11,6 +11,7 @@ class AppConstants {
   static const String routeHome = '/home';
   static const String routeSettings = '/settings';
   static const String routeAuthReset = '/auth/reset';
+  static const String authResetDeepLink = 'kudlit://auth/reset';
   static const String routeResetPassword = '/reset-password';
   static const String routeLesson = '/learn/lesson';
   static const String routeTerms = '/terms';
@@ -33,6 +34,8 @@ class AppConstants {
   static const String forgotPasswordAction = 'Forgot password?';
   static const String noAccountPrompt = 'Don\'t have an account?';
   static const String createOneAction = 'Create one';
+  static const String newUserPrompt = 'New here?';
+  static const String createAccountPrompt = 'Create an account';
 
   static const String signUpHeading = 'Join Kudlit';
   static const String signUpSubtitle =

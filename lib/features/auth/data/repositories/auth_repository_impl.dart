@@ -7,6 +7,9 @@ import 'package:kudlit_ph/features/auth/domain/entities/sign_up_status.dart';
 import 'package:kudlit_ph/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
+  static const String _unexpectedNetworkErrorMessage =
+      'Unexpected network error.';
+
   const AuthRepositoryImpl(this._datasource);
 
   final SupabaseAuthDatasource _datasource;
@@ -31,7 +34,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return left(_mapServerExceptionToFailure(e));
     } on Exception {
-      return left(const Failure.network(message: 'Unexpected network error.'));
+      return left(
+        const Failure.network(message: _unexpectedNetworkErrorMessage),
+      );
     }
   }
 
@@ -43,7 +48,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return left(_mapServerExceptionToFailure(e));
     } on Exception {
-      return left(const Failure.network(message: 'Unexpected network error.'));
+      return left(
+        const Failure.network(message: _unexpectedNetworkErrorMessage),
+      );
     }
   }
 
@@ -57,7 +64,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return left(_mapServerExceptionToFailure(e));
     } on Exception {
-      return left(const Failure.network(message: 'Unexpected network error.'));
+      return left(
+        const Failure.network(message: _unexpectedNetworkErrorMessage),
+      );
     }
   }
 
@@ -72,7 +81,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return left(_mapServerExceptionToFailure(e));
     } on Exception {
-      return left(const Failure.network(message: 'Unexpected network error.'));
+      return left(
+        const Failure.network(message: _unexpectedNetworkErrorMessage),
+      );
     }
   }
 
@@ -90,7 +101,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on ServerException catch (e) {
       return left(_mapServerExceptionToFailure(e));
     } on Exception {
-      return left(const Failure.network(message: 'Unexpected network error.'));
+      return left(
+        const Failure.network(message: _unexpectedNetworkErrorMessage),
+      );
     }
   }
 
